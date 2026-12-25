@@ -2,11 +2,11 @@
 priv struct Sink: Process<(), Sink.Msg, List<Int>>
   seen: List<Int> = []
 
-  fn start(config: ()) -> Self ! Process.StopReason
+  def start(config: ()) -> Self ! Process.StopReason
     Sink{}
   end
 
-  fn handle(self, msg: Sink.Msg, from: Option<ReplyTo<List<Int>>>)
+  def handle(self, msg: Sink.Msg, from: Option<ReplyTo<List<Int>>>)
     -> Process.Step<Self>
 
     match msg

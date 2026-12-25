@@ -44,18 +44,18 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   available: List<T> = []
   backoff_max_ms: Int
   backoff_min_ms: Int
-  create: fn () -> Result<T, String>
+  create: (-> Result<T, String>)
   delay_ms: Int
-  destroy: Option<fn (T) -> ()>
+  destroy: Option<(T -> ())>
   leases: Set<Int>
   lower_ms: Int
   missing: Int
   next_token: Int = 1
   rebuilding?: Bool = false
-  valid: Option<fn (T) -> Bool>
+  valid: Option<(T -> Bool)>
   waiting: List<ReplyTo<Reply<T>>> = []
 
-  fn start(config: Config<T>) -> Self ! StopReason
+  def start(config: Config<T>) -> Self ! StopReason
     third = config.backoff_max_ms / 3
 
     server = Server{
@@ -73,7 +73,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
     server.refill()
   end
 
-  fn handle(self, msg: Msg<T>, from: Option<ReplyTo<Reply<T>>>) -> Step<Self>
+  def handle(self, msg: Msg<T>, from: Option<ReplyTo<Reply<T>>>) -> Step<Self>
     match msg
       Msg.Checkin(lease) -> Step.Continue(self.checkin(lease))
       Msg.Checkout -> Step.Continue(self.checkout(from))
@@ -86,7 +86,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   # Takes a lease back. A valid resource goes to a waiter or the
   # shelf. An invalid one is destroyed, its slot empties, and the pool
   # refills it. A lease that is not on loan is ignored.
-  priv fn checkin(self, lease: Lease<T>) -> Self
+  priv def checkin(self, lease: Lease<T>) -> Self
     if not self.on_loan?(lease.token)
       return self
     end
@@ -104,7 +104,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
 
   # Whether `token` is out on loan. Warns when it is not, since that
   # is always a caller bug, a forged lease or a second return.
-  priv fn on_loan?(self, token: Lease.Token) -> Bool
+  priv def on_loan?(self, token: Lease.Token) -> Bool
     if self.leases.has?(token.id)
       return true
     end
@@ -116,14 +116,14 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
     false
   end
 
-  priv fn valid?(self, resource: T) -> Bool
+  priv def valid?(self, resource: T) -> Bool
     match self.valid
       Option.None -> true
       Option.Some(check) -> check(resource)
     end
   end
 
-  priv fn release(self, resource: T)
+  priv def release(self, resource: T)
     match self.destroy
       Option.None -> ()
       Option.Some(tear_down) -> tear_down(resource)
@@ -133,7 +133,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   # Destroys every shelved resource, acknowledges, and exits. Lent
   # resources stay with their borrowers. Queued callers see the exit
   # as `PoolDown`.
-  priv fn stop(self, from: Option<ReplyTo<Reply<T>>>) -> Step<Self>
+  priv def stop(self, from: Option<ReplyTo<Reply<T>>>) -> Step<Self>
     for resource in self.available
       self.release(resource)
     end
@@ -146,7 +146,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   # Destroys the discarded resource, empties its slot, refills it, and
   # acknowledges. A lease that is not on loan is acknowledged and
   # otherwise ignored.
-  priv fn discard(self, lease: Lease<T>, from: Option<ReplyTo<Reply<T>>>)
+  priv def discard(self, lease: Lease<T>, from: Option<ReplyTo<Reply<T>>>)
     -> Self
 
     done: Reply<T> = Reply.Done
@@ -164,7 +164,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
 
   # Answers a checkout from the shelf, or queues the caller. A cast
   # checkout carries no reply channel and is dropped.
-  priv fn checkout(self, from: Option<ReplyTo<Reply<T>>>) -> Self
+  priv def checkout(self, from: Option<ReplyTo<Reply<T>>>) -> Self
     match from
       Option.None ->
         self
@@ -194,7 +194,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   end
 
   # Hands `resource` to the oldest waiter still listening, or shelves it.
-  priv fn lend_or_stash(self, resource: T) -> Self
+  priv def lend_or_stash(self, resource: T) -> Self
     remaining = self.waiting
 
     loop
@@ -223,7 +223,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   # Mints a lease on `resource` and sends it to `caller`. Returns the
   # server with the loan recorded, or `None` when the caller had
   # already given up, in which case nothing was recorded.
-  priv fn offer(self, caller: ReplyTo<Reply<T>>, resource: T) -> Option<Self>
+  priv def offer(self, caller: ReplyTo<Reply<T>>, resource: T) -> Option<Self>
     id = self.next_token
     lease = Lease{resource: resource, token: Lease.Token{id: id}}
 
@@ -239,7 +239,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   end
 
   # The Rebuild timer fired. Clear the flag and try the empty slots.
-  priv fn rebuild(self) -> Self
+  priv def rebuild(self) -> Self
     self.rebuilding? = false
     self.refill()
   end
@@ -249,7 +249,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   # and leaves the remaining slots for the next tick. While a timer is
   # pending the factory is left alone, so a discard during an outage
   # does not turn the backoff into a retry per request.
-  priv fn refill(self) -> Self
+  priv def refill(self) -> Self
     if self.rebuilding?
       return self
     end
@@ -273,7 +273,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
 
   # Logs the factory failure, draws the next delay, and arms the
   # Rebuild timer. Only called when no timer is pending.
-  priv fn schedule_rebuild(self, reason: String) -> Self
+  priv def schedule_rebuild(self, reason: String) -> Self
     floor = self.delay_ms < self.lower_ms ? self.delay_ms : self.lower_ms
     tripled = self.delay_ms * 3
     ceiling = tripled < self.backoff_max_ms ? tripled : self.backoff_max_ms

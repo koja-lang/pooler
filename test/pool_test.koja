@@ -2,7 +2,7 @@ alias Test.require
 
 struct PoolTest
   test "start rejects an invalid config"
-    create = fn () -> Result<Int, String> Result.Ok(7) end
+    create: (-> Result<Int, String>) = fn -> Result.Ok(7) end
 
     match Pool.start(Config{create: create, size: 0})
       Result.Err(Error.InvalidConfig(_)) -> ()
@@ -37,9 +37,7 @@ struct PoolTest
   test "an exhausted pool queues callers until a checkin"
     pool = int_pool(1)
     lent = try require(pool.checkout(1000))
-    waiter = Task.async(fn () -> Result<Lease<Int>, Error>
-      pool.checkout(3000)
-    end)
+    waiter = Task.async(() -> pool.checkout(3000))
 
     pool.checkin(lent)
 
@@ -66,9 +64,9 @@ struct PoolTest
 
   test "checkin drops an invalid resource and refills the slot"
     config = Config{
-      create: fn () -> Result<Int, String> Result.Ok(7) end,
+      create: fn -> Result.Ok(7) end,
       size: 1,
-      valid: Option.Some(fn (n: Int) -> Bool n != 0 end),
+      valid: Option.Some(fn (n: Int) -> n != 0 end),
     }
 
     pool = Pool.start(config).unwrap()
@@ -87,10 +85,10 @@ struct PoolTest
     sink = spawn Sink.start(())
 
     config = Config{
-      create: fn () -> Result<Int, String> Result.Ok(7) end,
-      destroy: Option.Some(fn (n: Int) -> () sink.cast(Sink.Msg.Record(n)) end),
+      create: fn -> Result.Ok(7) end,
+      destroy: Option.Some(fn (n: Int) -> sink.cast(Sink.Msg.Record(n)) end),
       size: 1,
-      valid: Option.Some(fn (n: Int) -> Bool n != 0 end),
+      valid: Option.Some(fn (n: Int) -> n != 0 end),
     }
 
     pool = Pool.start(config).unwrap()
@@ -124,8 +122,8 @@ struct PoolTest
     sink = spawn Sink.start(())
 
     config = Config{
-      create: fn () -> Result<Int, String> Result.Ok(7) end,
-      destroy: Option.Some(fn (n: Int) -> () sink.cast(Sink.Msg.Record(n)) end),
+      create: fn -> Result.Ok(7) end,
+      destroy: Option.Some(fn (n: Int) -> sink.cast(Sink.Msg.Record(n)) end),
       size: 1,
     }
 
@@ -157,8 +155,8 @@ struct PoolTest
     sink = spawn Sink.start(())
 
     config = Config{
-      create: fn () -> Result<Int, String> Result.Ok(7) end,
-      destroy: Option.Some(fn (n: Int) -> () sink.cast(Sink.Msg.Record(n)) end),
+      create: fn -> Result.Ok(7) end,
+      destroy: Option.Some(fn (n: Int) -> sink.cast(Sink.Msg.Record(n)) end),
       size: 2,
     }
 
