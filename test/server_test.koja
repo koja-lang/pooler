@@ -5,18 +5,13 @@ struct ServerTest
     # Startup succeeds, the next two builds fail, then it recovers.
     script = spawn Script.start([true, false, false])
 
-    config = Config{
-      backoff_max_ms: 40,
-      backoff_min_ms: 10,
-      create: fn () -> Result<Int, String>
+    config = Config{backoff_max_ms: 40, backoff_min_ms: 10, create: fn ->
         match script.call((), 1000)
           Result.Ok(true) -> Result.Ok(7)
           Result.Ok(false) -> Result.Err("boom")
           Result.Err(_) -> Result.Err("script down")
         end
-      end,
-      size: 1,
-    }
+      end, size: 1}
 
     pool = Pool.start(config).unwrap()
     lent = try require(pool.checkout(1000))
@@ -36,10 +31,10 @@ struct ServerTest
   end
 
   test "a factory that fails at startup keeps the pool up"
-    config = Config{
+    config: Config<Int> = Config{
       backoff_max_ms: 40,
       backoff_min_ms: 10,
-      create: fn () -> Result<Int, String> Result.Err("boom") end,
+      create: fn -> Result.Err("boom") end,
       size: 1,
     }
 
@@ -61,18 +56,13 @@ struct ServerTest
     # The first two builds fail, then the factory recovers.
     script = spawn Script.start([false, false])
 
-    config = Config{
-      backoff_max_ms: 40,
-      backoff_min_ms: 10,
-      create: fn () -> Result<Int, String>
+    config = Config{backoff_max_ms: 40, backoff_min_ms: 10, create: fn ->
         match script.call((), 1000)
           Result.Ok(true) -> Result.Ok(7)
           Result.Ok(false) -> Result.Err("boom")
           Result.Err(_) -> Result.Err("script down")
         end
-      end,
-      size: 1,
-    }
+      end, size: 1}
 
     pool = Pool.start(config).unwrap()
 
