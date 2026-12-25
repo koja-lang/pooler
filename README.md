@@ -36,12 +36,12 @@ alias Pooler.Config
 alias Pooler.Error
 alias Pooler.Pool
 
-fn start_pool -> Pool<Connection> ! Error
+def start_pool -> Pool<Connection> ! Error
   config = Config{
-    create: fn () -> Result<Connection, String> Connection.open() end,
-    destroy: Option.Some(fn (conn: Connection) -> () _ = conn.close() end),
+    create: fn -> Connection.open() end,
+    destroy: Option.Some(fn (conn: Connection) -> _ = conn.close() end),
     size: 5,
-    valid: Option.Some(fn (conn: Connection) -> Bool conn.idle?() end),
+    valid: Option.Some(fn (conn: Connection) -> conn.idle?() end),
   }
 
   # Fails only when the config is invalid. The pool builds its
@@ -49,7 +49,7 @@ fn start_pool -> Pool<Connection> ! Error
   try Pool.start(config)
 end
 
-fn ping(pool: Pool<Connection>) -> Bool ! Error
+def ping(pool: Pool<Connection>) -> Bool ! Error
   # Borrow a connection, waiting up to 5 seconds. Fails with
   # `Error.Timeout` when none frees up in time.
   lease = try pool.checkout(5000)
