@@ -22,7 +22,7 @@ struct ServerTest
     # retry, at most 80ms later, succeeds and answers the waiting
     # checkout.
     replacement = pool.checkout(1000)
-      rescue _ -> fail "pool never refilled the discarded slot"
+      rescue _ -> fail "pool never refilled the discarded slot" end
 
     try require(pool.stop())
     script.kill()
@@ -67,7 +67,7 @@ struct ServerTest
     pool = Pool.start(config).unwrap()
 
     first = pool.checkout(1000)
-      rescue _ -> fail "pool never built its first resource"
+      rescue _ -> fail "pool never built its first resource" end
 
     try require(pool.stop())
     script.kill()
