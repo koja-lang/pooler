@@ -3,11 +3,11 @@
 priv struct Script: Process<List<Bool>, (), Bool>
   outcomes: List<Bool>
 
-  fn start(outcomes: List<Bool>) -> Self ! Process.StopReason
+  def start(outcomes: List<Bool>) -> Self ! Process.StopReason
     Script{outcomes: outcomes}
   end
 
-  fn handle(self, msg: (), from: Option<ReplyTo<Bool>>) -> Process.Step<Self>
+  def handle(self, msg: (), from: Option<ReplyTo<Bool>>) -> Process.Step<Self>
     match self.outcomes.first()
       Option.None ->
         _ = ReplyTo.reply(from, true)

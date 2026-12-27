@@ -41,7 +41,7 @@ struct Pool<T>
   Fails with `Error.InvalidConfig` when `size` or `backoff_min_ms` is
   below 1, or `backoff_min_ms` exceeds `backoff_max_ms`.
   """
-  fn start(config: Config<T>) -> Pool<T> ! Error
+  def start(config: Config<T>) -> Pool<T> ! Error
     if config.size < 1
       fail Error.InvalidConfig("size must be at least 1")
     end
@@ -60,7 +60,7 @@ struct Pool<T>
   @doc """
   Borrows a resource, waiting up to `timeout_ms` for one to free up.
   """
-  fn checkout(self, timeout_ms: Int = 5000) -> Lease<T> ! Error
+  def checkout(self, timeout_ms: Int = 5000) -> Lease<T> ! Error
     match self.ref.call(Msg.Checkout, timeout_ms)
       Result.Ok(Reply.Lent(lease)) -> lease
       Result.Ok(_) -> Kernel.panic("pooler: unexpected reply to checkout")
@@ -76,7 +76,7 @@ struct Pool<T>
   `Config.valid` is destroyed and its slot refilled instead. A lease
   the pool did not issue, or already took back, is ignored.
   """
-  fn checkin(self, lease: Lease<T>)
+  def checkin(self, lease: Lease<T>)
     self.ref.cast(Msg.Checkin(lease))
   end
 
@@ -86,7 +86,7 @@ struct Pool<T>
   timer. Returns once the pool has taken the report. A lease the pool
   did not issue, or already took back, is ignored.
   """
-  fn discard(self, lease: Lease<T>, timeout_ms: Int = 5000) ! Error
+  def discard(self, lease: Lease<T>, timeout_ms: Int = 5000) ! Error
     match self.ref.call(Msg.Discard(lease), timeout_ms)
       Result.Ok(Reply.Done) -> ()
       Result.Ok(_) -> Kernel.panic("pooler: unexpected reply to discard")
@@ -102,7 +102,7 @@ struct Pool<T>
   `Error.PoolDown`. Returns once the pool has exited, and at once when
   it already had.
   """
-  fn stop(self, timeout_ms: Int = 5000) ! Error
+  def stop(self, timeout_ms: Int = 5000) ! Error
     match self.ref.call(Msg.Stop, timeout_ms)
       Result.Ok(Reply.Done) -> ()
       Result.Ok(_) -> Kernel.panic("pooler: unexpected reply to stop")
