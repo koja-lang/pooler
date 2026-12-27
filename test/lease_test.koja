@@ -23,7 +23,7 @@ struct LeaseTest
 
   test "a lease the pool never issued is ignored"
     pool = int_pool(1)
-    forged: Lease<Int> = Lease{resource: 99, token: Lease.Token{id: 12345}}
+    forged = Lease{resource: 99, token: Lease.Token{id: 12345}}
 
     pool.checkin(forged)
 

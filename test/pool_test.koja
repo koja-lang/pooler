@@ -2,7 +2,7 @@ alias Test.require
 
 struct PoolTest
   test "start rejects an invalid config"
-    create: (-> Result<Int, String>) = fn -> Result.Ok(7) end
+    create: (-> Int ! String) = fn -> Result.Ok(7) end
 
     match Pool.start(Config{create: create, size: 0})
       Result.Err(Error.InvalidConfig(_)) -> ()
@@ -50,7 +50,7 @@ struct PoolTest
 
   test "checkout times out when every resource stays lent"
     pool = int_pool(1)
-    _ = try require(pool.checkout(1000))
+    try require(pool.checkout(1000))
 
     second = pool.checkout(100)
     try require(pool.stop())

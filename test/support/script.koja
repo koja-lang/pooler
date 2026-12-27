@@ -13,7 +13,7 @@ priv struct Script: Process<List<Bool>, (), Bool>
         _ = ReplyTo.reply(from, true)
 
       Option.Some(outcome) ->
-        _ = ReplyTo.reply(from, outcome)
+        ReplyTo.reply(from, outcome)
         self.outcomes = self.outcomes.slice(1, self.outcomes.length() - 1)
     end
 

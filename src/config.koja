@@ -23,7 +23,7 @@ pools that start together from retrying together.
 struct Config<T>
   backoff_max_ms: Int = 30000
   backoff_min_ms: Int = 1000
-  create: (-> Result<T, String>)
+  create: (-> T ! String)
   destroy: Option<(T -> ())> = Option.None
   size: Int = 10
   valid: Option<(T -> Bool)> = Option.None

@@ -44,7 +44,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   available: List<T> = []
   backoff_max_ms: Int
   backoff_min_ms: Int
-  create: (-> Result<T, String>)
+  create: (-> T ! String)
   delay_ms: Int
   destroy: Option<(T -> ())>
   leases: Set<Int>
@@ -139,7 +139,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
     end
 
     done: Reply<T> = Reply.Done
-    _ = ReplyTo.reply(from, done)
+    ReplyTo.reply(from, done)
     Step.Done(StopReason.Normal)
   end
 
@@ -150,7 +150,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
     -> Self
 
     done: Reply<T> = Reply.Done
-    _ = ReplyTo.reply(from, done)
+    ReplyTo.reply(from, done)
 
     if not self.on_loan?(lease.token)
       return self
