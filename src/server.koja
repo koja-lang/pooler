@@ -119,14 +119,14 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
   priv def valid?(self, resource: T) -> Bool
     match self.valid
       Option.None -> true
-      Option.Some(check) -> check(resource)
+      Option.Some(check) -> check.apply(resource)
     end
   end
 
   priv def release(self, resource: T)
     match self.destroy
       Option.None -> ()
-      Option.Some(tear_down) -> tear_down(resource)
+      Option.Some(tear_down) -> tear_down.apply(resource)
     end
   end
 
@@ -257,7 +257,7 @@ priv struct Server<T>: Process<Config<T>, Msg<T>, Reply<T>>
     server = self
 
     while server.missing > 0
-      match server.create()
+      match server.create.apply()
         Result.Ok(resource) ->
           server.missing = server.missing - 1
           server.delay_ms = server.backoff_min_ms
